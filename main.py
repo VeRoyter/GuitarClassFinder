@@ -7,6 +7,8 @@ main.py -- Главный файл FastAPI приложения.
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 from api_schemas import ClassificationRequest, ClassificationResponse, ExpertSystemResult, MLResult
 from expert_solver import ExpertSystemClassifier
@@ -91,3 +93,10 @@ async def classify_guitar(request: ClassificationRequest):
         expert_system=expert_res,
         machine_learning=ml_res
     )
+
+# Подключение раздачи статики (frontend)
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.get("/", summary="Открыть веб-интерфейс")
+async def serve_frontend():
+    return FileResponse("static/index.html")

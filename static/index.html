@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ввод исходных данных - Экспертная система</title>
+    <!-- Tailwind CSS для стилизации из макетов -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        /* Стилизация под макеты "Окна приложения" */
+        .window {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            overflow: hidden;
+            max-width: 900px;
+            margin: 2rem auto;
+        }
+        .window-header {
+            border-bottom: 1px solid #e5e7eb;
+            padding: 0.5rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            position: relative;
+        }
+        .window-title {
+            font-size: 0.875rem;
+            color: #374151;
+        }
+        /* Кнопки Mac OS стиля (кружочки справа как на макетах) */
+        .window-controls {
+            position: absolute;
+            right: 1rem;
+            display: flex;
+            gap: 0.375rem;
+        }
+        .window-button {
+            width: 0.875rem;
+            height: 0.875rem;
+            border-radius: 50%;
+            border: 2px solid;
+            background: transparent;
+        }
+        .btn-1 { border-color: #111827; } /* Чёрный */
+        .btn-2 { border-color: #fca5a5; } /* Розовый */
+        .btn-3 { border-color: #ef4444; } /* Красный */
+
+        /* Стили полей ввода и подчеркиваний */
+        .property-row {
+            border-bottom: 1px solid #111827;
+            padding-bottom: 2px;
+        }
+        /* Синий цвет для фокуса */
+        .property-row:focus-within {
+            border-bottom-color: #007aff;
+        }
+        .property-row:focus-within label {
+            color: #007aff;
+        }
+
+        /* Синяя главная кнопка */
+        .primary-btn {
+            background-color: #007aff;
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .primary-btn:hover {
+            background-color: #005bb5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="window">
+        <!-- Заголовок окна -->
+        <div class="window-header">
+            <div class="window-title">Ввод исходных данных</div>
+            <div class="window-controls">
+                <div class="window-button btn-1"></div>
+                <div class="window-button btn-2"></div>
+                <div class="window-button btn-3"></div>
+            </div>
+        </div>
+
+        <!-- Две колонки (Свойства и Значение/Итого) -->
+        <div class="flex flex-col md:flex-row p-6 pt-8 pb-4 gap-4 relative">
+            
+            <!-- Левая колонка: Форма Ввода -->
+            <div class="flex-none w-full md:w-[35%] flex flex-col pt-2">
+                <h2 class="text-sm font-medium text-gray-800 mb-6 uppercase tracking-widest pl-2">Свойства</h2>
+                
+                <form id="guitar-form" class="space-y-6 pl-2 pr-4">
+                    <!-- Поле 1 -->
+                    <div class="property-row flex flex-col">
+                        <label class="text-[15px] mb-1 transition-colors">Тип корпуса</label>
+                        <select name="Тип корпуса" class="w-full bg-transparent outline-none text-gray-900 border-none appearance-none">
+                            <option value="">--- Не выбрано ---</option>
+                            <option value="электрический">Электрический</option>
+                            <option value="акустический">Акустический</option>
+                            <option value="электроакустический">Электроакустический</option>
+                        </select>
+                    </div>
+
+                    <!-- Поле 2 -->
+                    <div class="property-row flex flex-col">
+                        <label class="text-[15px] mb-1 transition-colors">Конструкция корпуса</label>
+                        <select name="Конструкция корпуса" class="w-full bg-transparent outline-none text-gray-900 border-none appearance-none">
+                            <option value="">--- Не выбрано ---</option>
+                            <option value="цельный">Цельный</option>
+                            <option value="полый">Полый</option>
+                            <option value="полуполый">Полуполый</option>
+                        </select>
+                    </div>
+
+                    <!-- Поле 3 -->
+                    <div class="property-row flex flex-col">
+                        <label class="text-[15px] mb-1 transition-colors">Количество струн</label>
+                        <input type="number" name="Количество струн" placeholder="Введите число..." class="w-full bg-transparent outline-none text-gray-900 border-none" min="1" max="20">
+                    </div>
+
+                    <!-- Поле 4 -->
+                    <div class="property-row flex flex-col">
+                        <label class="text-[15px] mb-1 transition-colors">Материал корпуса</label>
+                        <select name="Материал корпуса" class="w-full bg-transparent outline-none text-gray-900 border-none appearance-none">
+                            <option value="">--- Не выбрано ---</option>
+                            <option value="ольха">Ольха</option>
+                            <option value="ясень">Ясень</option>
+                            <option value="красное дерево">Красное дерево</option>
+                            <option value="липа">Липа</option>
+                            <option value="карбон">Карбон</option>
+                        </select>
+                    </div>
+
+                    <!-- Поле 5 -->
+                    <div class="property-row flex flex-col">
+                        <label class="text-[15px] mb-1 transition-colors">Тип звукоснимателей</label>
+                        <select name="Тип звукоснимателей" class="w-full bg-transparent outline-none text-gray-900 border-none appearance-none">
+                            <option value="">--- Не выбрано ---</option>
+                            <option value="сингл">Сингл</option>
+                            <option value="хамбакер">Хамбакер</option>
+                            <option value="пьезо">Пьезо</option>
+                        </select>
+                    </div>
+
+                    <!-- Поле 6 -->
+                    <div class="property-row flex flex-col">
+                        <label class="text-[15px] mb-1 transition-colors">Форма грифа</label>
+                        <select name="Форма грифа" class="w-full bg-transparent outline-none text-gray-900 border-none appearance-none">
+                            <option value="">--- Не выбрано ---</option>
+                            <option value="вестерн">Вестерн</option>
+                            <option value="бас">Бас</option>
+                            <option value="классика">Классика</option>
+                        </select>
+                    </div>
+
+                    <!-- Поле 7 -->
+                    <div class="property-row flex flex-col">
+                        <label class="text-[15px] mb-1 transition-colors">Вид струн</label>
+                        <select name="Вид струн" class="w-full bg-transparent outline-none text-gray-900 border-none appearance-none">
+                            <option value="">--- Не выбрано ---</option>
+                            <option value="металл">Металл</option>
+                            <option value="нейлон">Нейлон</option>
+                            <option value="басовые">Басовые</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Разделитель -->
+            <div class="hidden md:flex w-8 items-stretch justify-center relative">
+                <div class="w-1 bg-[#e5e7eb] my-8 relative rounded-full">
+                    <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-b-[8px] border-l-transparent border-r-transparent border-b-[#e5e7eb]"></div>
+                    <div class="absolute -bottom-3 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-t-[8px] border-l-transparent border-r-transparent border-t-[#e5e7eb]"></div>
+                </div>
+            </div>
+
+            <!-- Правая колонка: Итого (Результат) -->
+            <div class="flex-1 flex flex-col pt-2 min-h-[400px]">
+                <h2 class="text-sm font-medium text-gray-800 mb-6 uppercase tracking-widest pl-2">Значение / Итого</h2>
+                
+                <div id="results-area" class="flex-1 px-2 overflow-y-auto">
+                    <p class="text-gray-500 mt-4 text-center italic">Заполните поля слева и нажмите "Определить класс гитары", чтобы увидеть анализ данных и работу решателей.</p>
+                </div>
+            </div>
+
+            <!-- Разделитель -->
+            <div class="hidden md:flex w-8 items-stretch justify-center relative">
+                <div class="w-1 bg-[#e5e7eb] my-8 relative rounded-full">
+                    <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-b-[8px] border-l-transparent border-r-transparent border-b-[#e5e7eb]"></div>
+                    <div class="absolute -bottom-3 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-t-[8px] border-l-transparent border-r-transparent border-t-[#e5e7eb]"></div>
+                </div>
+            </div>
+            <!-- Третья фейковая колонка (просто для симметрии по макету, но мы используем две) -->
+            <div class="hidden"></div>
+            
+        </div>
+
+        <!-- Подвал / Кнопки -->
+        <div class="p-6 pb-10 flex flex-col sm:flex-row justify-center items-center gap-4 border-t border-transparent">
+            <!-- В макете 2 кнопки, мы делаем одну или две, согласно ТЗ -->
+            <button id="submit-btn" class="primary-btn w-full max-w-sm py-3 px-6 text-[15px] font-medium border border-transparent shadow-sm" style="border: 2px solid #000;">
+                Определить класс гитары
+            </button>
+        </div>
+    </div>
+
+    <!-- Клиентская логика -->
+    <script>
+        document.getElementById('submit-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            
+            // 1. Сбор данных
+            const formData = new FormData(document.getElementById('guitar-form'));
+            const data = {};
+            
+            for (let [key, value] of formData.entries()) {
+                if (value.trim() !== "") {
+                    data[key] = value.trim();
+                }
+            }
+
+            const resultsArea = document.getElementById('results-area');
+            
+            if (Object.keys(data).length === 0) {
+                resultsArea.innerHTML = '<p class="text-red-500 mt-4 text-center">Укажите хотя бы одно свойство гитары для анализа.</p>';
+                return;
+            }
+
+            resultsArea.innerHTML = '<p class="text-[#007aff] mt-4 text-center animate-pulse">Анализ данных...</p>';
+
+            // 2. Отправка API запроса
+            try {
+                const response = await fetch('/api/classify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Произошла ошибка при обращении к серверу');
+                }
+
+                const result = await response.json();
+                
+                // 3. Рендер результатов
+                let html = '';
+                
+                // --- Блок 1: Символьный ИИ ---
+                html += '<div class="mb-6 p-4 border border-[#e5e7eb] rounded-lg bg-white shadow-sm">';
+                html += '<h3 class="text-[15px] font-bold text-gray-800 border-b border-gray-200 pb-2 mb-3 tracking-wide">ЭКСПЕРТНАЯ СИСТЕМА (СИМВОЛЬНЫЙ ИИ)</h3>';
+                
+                const expSys = result.expert_system;
+                
+                if (expSys.suitable_classes.length > 0) {
+                    html += `<p class="text-gray-800 text-[15px] mb-2">Ответ: <span class="font-bold text-green-600">${expSys.suitable_classes.join(', ')}</span></p>`;
+                } else {
+                    html += `<p class="text-red-600 text-[15px] font-bold mb-2">Ни один класс не подошел</p>`;
+                }
+
+                if (expSys.explanations.length > 0) {
+                    html += '<div class="mt-4">';
+                    html += '<p class="text-sm text-gray-500 mb-2 uppercase tracking-wide">Подробный вывод логики:</p>';
+                    html += '<ul class="text-[14px] text-gray-700 space-y-2 pl-4 list-disc marker:text-gray-300">';
+                    expSys.explanations.forEach(exp => {
+                        html += `<li>${exp}</li>`;
+                    });
+                    html += '</ul>';
+                    html += '</div>';
+                }
+                html += '</div>';
+
+                // --- Блок 2: ML ---
+                html += '<div class="p-4 border border-[#e5e7eb] rounded-lg bg-white shadow-sm">';
+                html += '<h3 class="text-[15px] font-bold text-gray-800 border-b border-gray-200 pb-2 mb-3 tracking-wide">MACHINE LEARNING (RANDOM FOREST)</h3>';
+                
+                const mlSys = result.machine_learning;
+                
+                html += `<div class="flex justify-between items-center mb-1">`;
+                html += `<p class="text-gray-800 text-[15px]">Предсказание модели:</p>`;
+                html += `<p class="font-bold text-[#007aff]">${mlSys.predicted_class}</p>`;
+                html += `</div>`;
+                
+                html += `<div class="flex justify-between items-center">`;
+                html += `<p class="text-gray-800 text-[15px]">Уверенность (confidence):</p>`;
+                html += `<p class="font-bold text-gray-600">${mlSys.confidence_percent}%</p>`;
+                html += `</div>`;
+                
+                html += '</div>';
+
+                resultsArea.innerHTML = html;
+
+            } catch (err) {
+                resultsArea.innerHTML = `<p class="text-red-500 text-center mt-4">Ошибка: ${err.message}</p>`;
+            }
+        });
+    </script>
+</body>
+</html>
