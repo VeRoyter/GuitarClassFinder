@@ -29,7 +29,7 @@ from models import (
 # ---------------------------------------------------------------------------
 # Konfiguraciya
 # ---------------------------------------------------------------------------
-DATASET_SIZE = 2000
+DATASET_SIZE = 5000
 NOISE_FRACTION = 0.05  # 5% shuma
 OUTPUT_FILE = "guitars_dataset.csv"
 RANDOM_SEED = 42
