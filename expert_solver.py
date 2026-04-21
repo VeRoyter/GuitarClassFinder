@@ -168,6 +168,17 @@ class ExpertSystemClassifier:
         """Возвращает свойства и разрешённые значения для класса."""
         return self._knowledge.get(class_name, {})
 
+    def get_all_knowledge(self) -> dict:
+        """Возвращает полную базу знаний в виде словаря (оставляя списки вместо множеств для JSON)."""
+        return {
+            cls: {prop: list(vals) for prop, vals in props.items()}
+            for cls, props in self._knowledge.items()
+        }
+
+    def reload_knowledge(self) -> None:
+        """Перезагружает знания из БД в оперативную память."""
+        self._knowledge = self._load_knowledge()
+
     def close(self) -> None:
         """Закрывает сессию БД, если она была создана классификатором."""
         if self._owns_session:

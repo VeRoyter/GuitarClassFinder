@@ -5,12 +5,18 @@ main.py -- Главный файл FastAPI приложения.
 """
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
 
-from api_schemas import ClassificationRequest, ClassificationResponse, ExpertSystemResult, MLResult
+from database import get_session
+from models import GuitarClass, Property, PossibleValue, PropertyForGuitar, ValueForGuitar
+from api_schemas import (
+    ClassificationRequest, ClassificationResponse, ExpertSystemResult, MLResult,
+    GuitarClassCreate, GuitarClassUpdate
+)
 from expert_solver import ExpertSystemClassifier
 from ml_solver import MLClassifier
 
@@ -93,6 +99,115 @@ async def classify_guitar(request: ClassificationRequest):
         expert_system=expert_res,
         machine_learning=ml_res
     )
+
+
+# ==============================================================================
+# Эндпоинты Режима Эксперта (Управление Базой Знаний)
+# ==============================================================================
+
+@app.get("/api/classes", summary="Получить все классы гитар")
+def get_classes():
+    return expert_classifier.get_all_knowledge()
+
+
+@app.post("/api/classes", summary="Добавить новый класс гитар")
+def create_class(guitar_class: GuitarClassCreate, db: Session = Depends(get_session)):
+    existing = db.query(GuitarClass).filter(GuitarClass.name == guitar_class.name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Класс '{guitar_class.name}' уже существует.")
+    
+    gc_obj = GuitarClass(name=guitar_class.name)
+    db.add(gc_obj)
+    db.flush()
+
+    props = guitar_class.model_dump(by_alias=True, exclude={"name"})
+    
+    for prop_name, values in props.items():
+        if not values:
+            continue
+            
+        prop = db.query(Property).filter(Property.name == prop_name).first()
+        if not prop:
+            prop = Property(name=prop_name)
+            db.add(prop)
+            db.flush()
+            
+        pfg = PropertyForGuitar(guitar_id=gc_obj.guitar_id, property_id=prop.property_id)
+        db.add(pfg)
+        db.flush()
+        
+        for val in values:
+            pv = db.query(PossibleValue).filter(
+                PossibleValue.property_id == prop.property_id, 
+                PossibleValue.value == val
+            ).first()
+            if not pv:
+                pv = PossibleValue(property_id=prop.property_id, value=val)
+                db.add(pv)
+                db.flush()
+
+            vfg = ValueForGuitar(property_for_guitar_id=pfg.property_for_guitar_id, value=val)
+            db.add(vfg)
+            
+    db.commit()
+    expert_classifier.reload_knowledge()
+    return {"message": f"Класс '{guitar_class.name}' успешно добавлен."}
+
+
+@app.put("/api/classes/{class_name}", summary="Обновить существующий класс гитар")
+def update_class(class_name: str, guitar_class: GuitarClassUpdate, db: Session = Depends(get_session)):
+    gc_obj = db.query(GuitarClass).filter(GuitarClass.name == class_name).first()
+    if not gc_obj:
+        raise HTTPException(status_code=404, detail=f"Класс '{class_name}' не найден.")
+        
+    db.query(PropertyForGuitar).filter(PropertyForGuitar.guitar_id == gc_obj.guitar_id).delete()
+    db.flush()
+    
+    props = guitar_class.model_dump(by_alias=True)
+    
+    for prop_name, values in props.items():
+        if not values:
+            continue
+            
+        prop = db.query(Property).filter(Property.name == prop_name).first()
+        if not prop:
+            prop = Property(name=prop_name)
+            db.add(prop)
+            db.flush()
+            
+        pfg = PropertyForGuitar(guitar_id=gc_obj.guitar_id, property_id=prop.property_id)
+        db.add(pfg)
+        db.flush()
+        
+        for val in values:
+            pv = db.query(PossibleValue).filter(
+                PossibleValue.property_id == prop.property_id, 
+                PossibleValue.value == val
+            ).first()
+            if not pv:
+                pv = PossibleValue(property_id=prop.property_id, value=val)
+                db.add(pv)
+                db.flush()
+
+            vfg = ValueForGuitar(property_for_guitar_id=pfg.property_for_guitar_id, value=val)
+            db.add(vfg)
+            
+    db.commit()
+    expert_classifier.reload_knowledge()
+    return {"message": f"Класс '{class_name}' успешно обновлен."}
+
+
+@app.delete("/api/classes/{class_name}", summary="Удалить класс гитар")
+def delete_class(class_name: str, db: Session = Depends(get_session)):
+    gc_obj = db.query(GuitarClass).filter(GuitarClass.name == class_name).first()
+    if not gc_obj:
+        raise HTTPException(status_code=404, detail=f"Класс '{class_name}' не найден.")
+        
+    db.delete(gc_obj)
+    db.commit()
+    expert_classifier.reload_knowledge()
+    return {"message": f"Класс '{class_name}' успешно удален."}
+
 
 # Подключение раздачи статики (frontend)
 app.mount("/static", StaticFiles(directory="static"), name="static")

@@ -44,3 +44,24 @@ class ClassificationResponse(BaseModel):
     """
     expert_system: ExpertSystemResult
     machine_learning: MLResult
+
+
+class GuitarClassBase(BaseModel):
+    """Базовая модель с характеристиками гитары для CRUD-операций (Режим Эксперта)."""
+    body_type: List[str] = Field(default_factory=list, alias="Тип корпуса", description="Например: электрический, акустический")
+    body_construction: List[str] = Field(default_factory=list, alias="Конструкция корпуса", description="Например: цельный, полый")
+    string_count: List[str] = Field(default_factory=list, alias="Количество струн", description="Например: 4, 6, 7, 8")
+    body_material: List[str] = Field(default_factory=list, alias="Материал корпуса", description="Например: ольха, красное дерево")
+    pickup_type: List[str] = Field(default_factory=list, alias="Тип звукоснимателей", description="Например: сингл, хамбакер, пьезо")
+    neck_shape: List[str] = Field(default_factory=list, alias="Форма грифа", description="Например: вестерн, бас")
+    string_type: List[str] = Field(default_factory=list, alias="Вид струн", description="Например: металл, нейлон, басовые")
+
+
+class GuitarClassCreate(GuitarClassBase):
+    """Схема для создания нового класса гитар."""
+    name: str = Field(..., description="Уникальное название класса гитары")
+
+
+class GuitarClassUpdate(GuitarClassBase):
+    """Схема для обновления существующего класса гитар."""
+    pass
