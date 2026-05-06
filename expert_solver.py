@@ -65,31 +65,31 @@ class ExpertSystemClassifier:
             lambda: defaultdict(set)
         )
 
-        # Загружаем через ORM с JOIN'ами
+        # Сначала инициализируем все классы, даже если у них нет свойств (чтобы работало добавление пустых классов)
+        from models import GuitarClass # Локальный импорт на всякий случай, хотя он уже есть
+        all_classes_in_db = self.session.query(GuitarClass.name).all()
+        for (cls_name,) in all_classes_in_db:
+            knowledge[cls_name] = defaultdict(set)
+
+        # Используем outerjoin, чтобы не терять классы без свойств и свойства без значений
         results = (
             self.session.query(
                 GuitarClass.name,
                 Property.name,
                 ValueForGuitar.value,
             )
-            .join(
-                PropertyForGuitar,
-                GuitarClass.guitar_id == PropertyForGuitar.guitar_id,
-            )
-            .join(
-                Property,
-                PropertyForGuitar.property_id == Property.property_id,
-            )
-            .join(
-                ValueForGuitar,
-                PropertyForGuitar.property_for_guitar_id
-                == ValueForGuitar.property_for_guitar_id,
-            )
+            .outerjoin(PropertyForGuitar, GuitarClass.guitar_id == PropertyForGuitar.guitar_id)
+            .outerjoin(Property, PropertyForGuitar.property_id == Property.property_id)
+            .outerjoin(ValueForGuitar, PropertyForGuitar.property_for_guitar_id == ValueForGuitar.property_for_guitar_id)
             .all()
         )
 
         for class_name, prop_name, value in results:
-            knowledge[class_name][prop_name].add(value)
+            if prop_name is not None:
+                if prop_name not in knowledge[class_name]:
+                    knowledge[class_name][prop_name] = set()
+                if value is not None:
+                    knowledge[class_name][prop_name].add(value)
 
         # Преобразуем в обычные dict
         return {

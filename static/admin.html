@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактор базы знаний</title>
+    <style>
+        /* Общие сбросы и базовые стили */
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            background: #ffffff;
+            color: #000;
+            overflow: hidden;
+        }
+
+        .window {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: #fff;
+        }
+
+        .header {
+            border-bottom: 1px solid #000;
+            text-align: center;
+            padding: 8px;
+            font-size: 16px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Декоративные кружки (macOS style), как на макетах */
+        .header-circles {
+            position: absolute;
+            right: 15px;
+            display: flex;
+            gap: 8px;
+        }
+        .circle {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid;
+            background: #fff;
+        }
+        .c-black { border-color: #000; }
+        .c-pink { border-color: #d18d8d; }
+        .c-red { border-color: red; }
+
+        /* Основной макет: Сайдбар + Контент */
+        .content-area {
+            display: flex;
+            flex-grow: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 280px;
+            border-right: 1px solid #000;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+        }
+
+        .menu-item {
+            padding: 12px;
+            cursor: pointer;
+            text-align: center;
+            border-bottom: 1px solid #000;
+            font-size: 15px;
+            transition: 0.1s;
+        }
+
+        /* Активный элемент в точности как на макетах: синий фон, белый текст, жирная черная рамка */
+        .menu-item.active {
+            background: #007bff;
+            color: #fff;
+            border: 2px solid #000;
+            margin: -1px;
+            margin-bottom: -2px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .main-content {
+            flex-grow: 1;
+            position: relative;
+            background: #fff;
+        }
+
+        /* Экраны */
+        .screen { display: none; height: 100%; position: relative; }
+        .screen.active { display: block; }
+
+        /* Кастомный минус (удаление) */
+        .minus-icon {
+            width: 22px;
+            height: 16px;
+            border: 2px solid red;
+            border-radius: 6px;
+            color: red;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-family: monospace;
+            font-size: 16px;
+            cursor: pointer;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        /* Нижний бар ввода (Input text + Button) */
+        .bottom-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .bottom-bar input {
+            border: none;
+            border-bottom: 1px solid #000;
+            font-size: 15px;
+            color: gray;
+            flex-grow: 1;
+            padding: 5px;
+            outline: none;
+            margin-right: 10px;
+        }
+
+        .bottom-bar button {
+            background: #007bff;
+            color: #fff;
+            border: 1px solid #000;
+            padding: 6px 15px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .bottom-bar button:active { background: #0062cc; }
+
+        /* Горизонтальный скроллер для вкладок свойств и классов */
+        .horiz-scroller {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid #ccc;
+            margin-bottom: 20px;
+        }
+
+
+
+        .scroll-items {
+            flex: 1 1 0;
+            min-width: 0;
+            display: flex;
+            overflow-x: auto;
+            align-items: center;
+            padding: 0 10px;
+            padding-bottom: 8px;
+            scrollbar-width: thin; /* Firefox */
+        }
+        .scroll-items::-webkit-scrollbar {
+            height: 6px;
+        }
+        .scroll-items::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        .scroll-items::-webkit-scrollbar-thumb {
+            background: #ccc; 
+            border-radius: 4px;
+        }
+        .scroll-items::-webkit-scrollbar-thumb:hover {
+            background: #999; 
+        }
+
+        .scroll-item {
+            flex-shrink: 0;
+            padding: 0 10px;
+            white-space: nowrap;
+            cursor: pointer;
+            border-right: 1px solid #000;
+            font-size: 15px;
+        }
+        .scroll-item:last-child { border-right: none; }
+        .scroll-item.active { color: #007bff; }
+
+        /* Радио кнопки и чекбоксы (кастомные по макетам) */
+        .custom-radio {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .custom-radio input { display: none; }
+        .radio-circle {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #000;
+            border-radius: 50%;
+            display: inline-block;
+            position: relative;
+        }
+        .custom-radio input:checked + .radio-circle::after {
+            content: '';
+            position: absolute;
+            top: 2px; left: 2px; right: 2px; bottom: 2px;
+            background: #007bff;
+            border-radius: 50%;
+        }
+
+        .custom-checkbox-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .custom-checkbox-wrap input { display: none; }
+        .checkbox-square {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #000;
+            border-radius: 4px;
+            display: inline-block;
+            transition: 0.1s;
+        }
+        
+        /* Списки контента (вертикальные) */
+        .list-wrap {
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: calc(100% - 90px);
+            overflow-y: auto;
+            margin-top: 20px;
+            box-sizing: border-box;
+        }
+
+        .list-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="window">
+        <!-- Шапка -->
+        <div class="header">
+            <a href="/" style="position: absolute; left: 15px; text-decoration:none; color:#007bff; font-weight:bold; font-size:14px; padding: 2px 8px; border: 1px solid #007bff; border-radius: 4px; background: #f0f8ff;">К классификации гитар</a>
+            Редактор базы знаний
+            <div class="header-circles">
+                <div class="circle c-black"></div>
+                <div class="circle c-pink"></div>
+                <div class="circle c-red"></div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <!-- Боковая панель -->
+            <div class="sidebar">
+                <div class="menu-item active" onclick="showScreen('classes', this)">Классы гитар</div>
+                <div class="menu-item" onclick="showScreen('properties', this)">Свойства</div>
+                <div class="menu-item" onclick="showScreen('possible-values', this)">Возможные значения гитары</div>
+                <div class="menu-item" onclick="showScreen('description', this)">Описание свойств гитары</div>
+                <div class="menu-item" onclick="showScreen('values-assignment', this)">Значение для гитары</div>
+                
+                <div style="flex-grow: 1;"></div>
+                
+                <div class="menu-item" onclick="showScreen('completeness', this)" style="border-bottom:none; border-top: 1px solid #000; text-align: left; padding-left: 20px;">
+                    Проверка полноты знаний
+                </div>
+            </div>
+
+            <!-- Главное окно -->
+            <div class="main-content">
+                
+                <!-- 1. Классы гитар -->
+                <div id="screen-classes" class="screen active">
+                    <div class="list-wrap" id="classes-list"></div>
+                    <div class="bottom-bar">
+                        <input type="text" id="new-class-input" placeholder="Введите название гитары">
+                        <button onclick="addClass()">Добавить</button>
+                    </div>
+                </div>
+
+                <!-- 2. Свойства -->
+                <div id="screen-properties" class="screen">
+                    <div class="list-wrap" id="properties-list"></div>
+                    <div class="bottom-bar">
+                        <input type="text" id="new-prop-input" placeholder="Введите название свойства">
+                        <button onclick="addGlobalProp()">Добавить</button>
+                    </div>
+                </div>
+
+                <!-- 3. Возможные значения гитары -->
+                <div id="screen-possible-values" class="screen">
+                    <div id="pv-content"></div>
+                </div>
+
+                <!-- 4. Описание свойств гитары -->
+                <div id="screen-description" class="screen">
+                    <div id="desc-content" style="padding: 20px;"></div>
+                </div>
+
+                <!-- 5. Значение для гитары -->
+                <div id="screen-values-assignment" class="screen">
+                    <div id="va-content"></div>
+                </div>
+
+                <!-- 6. Проверка полноты знаний -->
+                <div id="screen-completeness" class="screen">
+                    <div id="comp-content" style="padding: 40px; text-align: center; font-size: 18px;"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let kbData = {};
+        let globalProperties = []; 
+        let globalValues = {}; // prop -> array of strings
+        let globalRanges = {}; // prop -> array of {min, max} objects
+        // Дефолтно-захардкоженные типы
+        let PROPERTY_TYPES = {
+            "Количество струн": "numeric"
+        };
+        
+        let screenStates = {
+            pvPropIdx: 0,
+            descClass: null,
+            vaClassIdx: 0,
+            vaPropIdx: 0
+        };
+
+        async function init() {
+            await safeReloadData();
+        }
+
+        // Авто-синхронизация локальных и серверных данных
+        // pvData — объект от /api/properties: { "Свойство": { values: [...], type: '...' } }
+        function syncGlobals(pvData) {
+            // 1. Собираем все свойства из kbData
+            const propSet = new Set();
+            Object.keys(kbData).forEach(cls => {
+                Object.keys(kbData[cls]).forEach(p => propSet.add(p));
+            });
+            // Добавляем свойства из справочника БД (даже если нет классов)
+            if (pvData) {
+                Object.keys(pvData).forEach(p => propSet.add(p));
+            }
+            globalProperties = Array.from(propSet);
+
+            // 2. Заполняем globalValues, globalRanges и PROPERTY_TYPES из /api/properties
+            globalProperties.forEach(p => {
+                if (!globalRanges[p]) globalRanges[p] = [];
+
+                if (pvData && pvData[p]) {
+                    const entry = pvData[p];  // { values: [...], type: '...' }
+                    globalValues[p] = entry.values;
+
+                    // ФИКС БАГ 2: тип читаем ИЗ БД, а не из захардкоденного JS-объекта
+                    PROPERTY_TYPES[p] = entry.type || 'categorical';
+
+                    // Для числовых свойств — восстанавливаем диапазон
+                    if (entry.type === 'numeric') {
+                        const nums = entry.values.map(v => parseInt(v)).filter(n => !isNaN(n));
+                        if (nums.length >= 1) {
+                            globalRanges[p] = [{ min: Math.min(...nums), max: Math.max(...nums) }];
+                        } else {
+                            globalRanges[p] = [];
+                        }
+                    }
+                } else {
+                    if (!globalValues[p]) globalValues[p] = [];
+                    if (!PROPERTY_TYPES[p]) PROPERTY_TYPES[p] = 'categorical';
+                }
+            });
+        }
+
+        // Если Uvicorn перезагружается, запросы могут падать, поэтому делаем safe reload
+        async function safeReloadData() {
+            for(let i = 0; i < 5; i++) {
+                try {
+                    const [resClasses, resProps] = await Promise.all([
+                        fetch('/api/classes'),
+                        fetch('/api/properties')
+                    ]);
+                    if(resClasses.ok && resProps.ok) {
+                        kbData = await resClasses.json();
+                        const pvData = await resProps.json();
+                        syncGlobals(pvData);
+                        renderCurrentScreen();
+                        return;
+                    }
+                } catch(e) {}
+                await new Promise(r => setTimeout(r, 500));
+            }
+        }
+
+        // ШАГ 2: обработка ошибок HTTP — возвращаем false при неудаче, true при успехе
+        async function saveClass(cls) {
+            try {
+                const res = await fetch('/api/classes/' + encodeURIComponent(cls), {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(kbData[cls])
+                });
+                if (!res.ok) {
+                    // Показываем текст ошибки от сервера (HTTPException.detail)
+                    const errData = await res.json().catch(() => ({ detail: 'Неизвестная ошибка' }));
+                    alert(`Ошибка сервера: ${errData.detail}`);
+                    return false;  // сигнал: не обновлять UI
+                }
+                await safeReloadData();  // обновляем только после успеха
+                return true;
+            } catch (err) {
+                console.error(err);
+                alert('Ошибка сети: не удалось связаться с сервером.');
+                return false;
+            }
+        }
+
+        // Переключение меню
+        function showScreen(screenId, el) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + screenId).classList.add('active');
+            
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            if(el) el.classList.add('active');
+            
+            renderCurrentScreen();
+        }
+
+        function renderCurrentScreen() {
+            const el = document.querySelector('.screen.active');
+            if(!el) return;
+            const scr = el.id.replace('screen-', '');
+            
+            if(scr === 'classes') renderClasses();
+            else if(scr === 'properties') renderProperties();
+            else if(scr === 'possible-values') renderPossibleValues();
+            else if(scr === 'description') renderDescription();
+            else if(scr === 'values-assignment') renderValuesAssignment();
+            else if(scr === 'completeness') renderCompleteness();
+        }
+
+        // --- SCREEN 1: Классы гитар ---
+        function renderClasses() {
+            let html = '';
+            Object.keys(kbData).forEach(cls => {
+                html += `<div class="list-item">
+                    <div class="minus-icon" onclick="deleteClass('${cls}')">−</div>
+                    <span>${cls}</span>
+                </div>`;
+            });
+            document.getElementById('classes-list').innerHTML = html;
+        }
+
+        async function addClass() {
+            const v = document.getElementById('new-class-input').value.trim();
+            if(!v) return;
+            try {
+                await fetch('/api/classes', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name: v})
+                });
+                document.getElementById('new-class-input').value = '';
+                await safeReloadData();
+            } catch (err) { console.error(err); }
+        }
+
+        async function deleteClass(cls) {
+            if (!confirm(`Вы действительно хотите удалить класс гитар «${cls}»? Это действие нельзя отменить.`)) return;
+            try {
+                await fetch('/api/classes/' + encodeURIComponent(cls), { method: 'DELETE' });
+                await safeReloadData();
+            } catch (err) { console.error(err); }
+        }
+
+        // --- SCREEN 2: Свойства ---
+        function renderProperties() {
+            let html = '';
+            globalProperties.forEach((p, idx) => {
+                html += `<div class="list-item">
+                    <div class="minus-icon" onclick="deleteGlobalProp(${idx})">−</div>
+                    <span>${p}</span>
+                </div>`;
+            });
+            document.getElementById('properties-list').innerHTML = html;
+        }
+
+        function addGlobalProp() {
+            const v = document.getElementById('new-prop-input').value.trim();
+            if(!v || globalProperties.includes(v)) return;
+            globalProperties.push(v);
+            globalValues[v] = [];
+            globalRanges[v] = [];
+            PROPERTY_TYPES[v] = 'categorical';
+            document.getElementById('new-prop-input').value = '';
+            renderProperties();
+        }
+
+        function deleteGlobalProp(idx) {
+            if (!confirm(`Вы действительно хотите удалить свойство «${globalProperties[idx]}»?`)) return;
+            globalProperties.splice(idx, 1);
+            renderProperties();
+        }
+
+        // --- SCREEN 3: Возможные значения ---
+        function renderPossibleValues() {
+            if(globalProperties.length === 0) {
+                document.getElementById('pv-content').innerHTML = '<p style="padding:20px;">Нет свойств</p>';
+                return;
+            }
+            if(screenStates.pvPropIdx >= globalProperties.length) screenStates.pvPropIdx = 0;
+            const prop = globalProperties[screenStates.pvPropIdx];
+            const type = PROPERTY_TYPES[prop];
+
+            let html = `<div class="horiz-scroller">
+                <div class="scroll-items" id="pv-scroll-items">`;
+            globalProperties.forEach((p, i) => {
+                html += `<div class="scroll-item ${i === screenStates.pvPropIdx ? 'active' : ''}" onclick="screenStates.pvPropIdx=${i}; renderPossibleValues();">${p}</div>`;
+            });
+            html += `</div>
+            </div>`;
+
+            html += `<div style="padding: 0 20px;">
+                <div style="font-size:15px; margin-bottom: 20px; text-transform:uppercase;">ЗНАЧЕНИЯ</div>
+                <div style="display:flex; gap: 30px; margin-bottom: 30px;">
+                    <label class="custom-radio">
+                        <input type="radio" name="pv_type" value="numeric" ${type==='numeric'?'checked':''} onchange="changePropType('${prop}', 'numeric')">
+                        <span class="radio-circle"></span> Целочисленные
+                    </label>
+                    <label class="custom-radio">
+                        <input type="radio" name="pv_type" value="categorical" ${type==='categorical'?'checked':''} onchange="changePropType('${prop}', 'categorical')">
+                        <span class="radio-circle"></span> Категориальные
+                    </label>
+                </div>`;
+
+            if(type === 'numeric') {
+                const ranges = globalRanges[prop] || [];
+
+                // Информационная подсказка: система поддерживает только один диапазон на свойство
+                html += `<div style="font-size:13px; color:#555; margin-bottom:16px; padding:8px 12px; background:#f0f4ff; border-left:3px solid #007bff; border-radius:2px;">
+                    ℹ Для числового свойства задаётся <b>ровно один диапазон</b> [От; До].
+                    Чтобы изменить диапазон — удалите текущий и добавьте новый.
+                </div>`;
+
+                html += `<div style="display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">`;
+                ranges.forEach((r, i) => {
+                    html += `<div class="list-item">
+                        <div class="minus-icon" onclick="deleteGlobalRange('${prop}', ${i})">−</div>
+                        <span>[${r.min}; ${r.max}]</span>
+                    </div>`;
+                });
+                html += `</div>`;
+
+                html += `<label class="custom-checkbox-wrap" style="margin-bottom: 40px;">
+                    <input type="checkbox" id="pv_int_only" checked>
+                    <span class="checkbox-square"></span> Только целые числа
+                </label>`;
+
+                if (ranges.length === 0) {
+                    // Диапазона нет — показываем форму добавления
+                    html += `<div class="bottom-bar">
+                        <span style="font-size:15px;">От</span>
+                        <input type="number" id="pv_min" step="1" placeholder="4"
+                            style="width:60px; text-align:center; flex-grow:0;"
+                            onkeydown="return event.key!=='.' && event.key!==','">
+                        <span style="font-size:15px;">До</span>
+                        <input type="number" id="pv_max" step="1" placeholder="12"
+                            style="width:60px; text-align:center; flex-grow:0;"
+                            onkeydown="return event.key!=='.' && event.key!==','">
+                        <div style="flex-grow:1"></div>
+                        <button onclick="addGlobalRange('${prop}')">Добавить</button>
+                    </div>`;
+                } else {
+                    // Диапазон уже задан — блокируем добавление, объясняем почему
+                    html += `<div style="font-size:13px; color:#888; padding:8px 0;">
+                        Диапазон уже задан. Удалите его (кнопка «−»), чтобы установить новый.
+                    </div>`;
+                }
+
+            } else {
+                const vals = globalValues[prop] || [];
+                html += `<div style="display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">`;
+                vals.forEach((v, i) => {
+                    html += `<div class="list-item">
+                        <div class="minus-icon" onclick="deleteGlobalVal('${prop}', ${i})">−</div>
+                        <span>${v}</span>
+                    </div>`;
+                });
+                html += `</div>`;
+
+                html += `<div class="bottom-bar">
+                    <input type="text" id="pv_new_val" placeholder="Введите название типа ${prop.toLowerCase()}">
+                    <button onclick="addGlobalVal('${prop}')">Добавить</button>
+                </div>`;
+            }
+
+            html += `</div>`;
+            document.getElementById('pv-content').innerHTML = html;
+
+            setTimeout(() => {
+                const active = document.querySelector('#pv-scroll-items .active');
+                const parent = document.getElementById('pv-scroll-items');
+                if (active && parent) {
+                    parent.scrollTo({
+                        left: active.offsetLeft - parent.offsetLeft - parent.clientWidth / 2 + active.clientWidth / 2,
+                        behavior: 'smooth'
+                    });
+                }
+            }, 50);
+        }
+
+        // ФИКС БАГ 2: смена типа сохраняется в БД через API,
+        // а не только в локальный JS-объект PROPERTY_TYPES
+        async function changePropType(prop, tp) {
+            PROPERTY_TYPES[prop] = tp;  // обновляем локальное состояние
+            await fetch(`/api/properties/${encodeURIComponent(prop)}/type`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: tp })
+            });
+            renderPossibleValues();  // перерисовываем форму
+        }
+
+        // Удаление числового диапазона: удаляем все числа в диапазоне из БД
+        async function deleteGlobalRange(prop, rangeIdx) {
+            const r = globalRanges[prop][rangeIdx];
+            if (!confirm(`Удалить диапазон [${r.min}; ${r.max}] для свойства «${prop}»?`)) return;
+            const vals = globalValues[prop] || [];
+            const toDelete = vals.filter(v => { const n = parseInt(v); return !isNaN(n) && n >= r.min && n <= r.max; });
+            for (const v of toDelete) {
+                await fetch(`/api/properties/${encodeURIComponent(prop)}/values/${encodeURIComponent(v)}`, { method: 'DELETE' });
+            }
+            await safeReloadData();
+        }
+
+        // Удаление категориального значения через API
+        async function deleteGlobalVal(prop, i) {
+            const val = globalValues[prop][i];
+            if (!confirm(`Удалить значение «${val}» для свойства «${prop}»?`)) return;
+            const res = await fetch(`/api/properties/${encodeURIComponent(prop)}/values/${encodeURIComponent(val)}`, { method: 'DELETE' });
+            if (!res.ok) { const d = await res.json(); alert('Ошибка: ' + d.detail); return; }
+            await safeReloadData();
+        }
+
+        // Добавление числового диапазона с валидацией и сохранением в БД
+        async function addGlobalRange(prop) {
+            const minRaw = document.getElementById('pv_min').value.trim();
+            const maxRaw = document.getElementById('pv_max').value.trim();
+            // Баг 4: проверяем целочисленность
+            if (!/^-?\d+$/.test(minRaw) || !/^-?\d+$/.test(maxRaw)) {
+                alert('Ошибка: значения «От» и «До» должны быть целыми числами (без точек).');
+                return;
+            }
+            const min = parseInt(minRaw);
+            const max = parseInt(maxRaw);
+            // Баг 5: проверяем логику диапазона
+            if (min > max) {
+                alert(`Ошибка: значение «От» (${min}) не может быть больше «До» (${max}).`);
+                return;
+            }
+            // Сохраняем каждое целое число в диапазоне отдельным значением
+            let hasError = false;
+            for (let n = min; n <= max; n++) {
+                const res = await fetch(`/api/properties/${encodeURIComponent(prop)}/values`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value: String(n) })
+                });
+                if (!res.ok) { hasError = true; break; }
+            }
+            if (hasError) alert('Возникла ошибка при сохранении диапазона.');
+            await safeReloadData();
+        }
+
+        // Добавление категориального значения через API
+        async function addGlobalVal(prop) {
+            const v = document.getElementById('pv_new_val').value.trim();
+            if (!v) { alert('Введите значение.'); return; }
+            const res = await fetch(`/api/properties/${encodeURIComponent(prop)}/values`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ value: v })
+            });
+            const data = await res.json();
+            if (!res.ok) { alert('Ошибка: ' + data.detail); return; }
+            document.getElementById('pv_new_val').value = '';
+            await safeReloadData();
+        }
+
+        // --- SCREEN 4: Описание свойств (Left: class, Right: props) ---
+        function renderDescription() {
+            const classes = Object.keys(kbData);
+            if(classes.length === 0) return;
+            if(!screenStates.descClass) screenStates.descClass = classes[0];
+
+            let html = `<div style="display:flex; height: 100%;">
+                <div style="flex:1; border-right: 1px solid #ccc; padding-right:15px; overflow-y:auto;">
+                    <div style="font-size:14px; margin-bottom:15px; text-transform:uppercase;">Классы</div>`;
+            classes.forEach(c => {
+                 html += `<div style="padding: 8px 0; cursor:pointer; font-size:16px; border-bottom: 1px dotted #ccc; ${c===screenStates.descClass?'color:#007bff; border-bottom-color:#007bff; font-weight:bold;':''}" onclick="screenStates.descClass='${c}'; renderDescription();">${c}</div>`;
+            });
+            
+            html += `</div><div style="flex:1; padding-left:20px; overflow-y:auto;">
+                    <div style="font-size:14px; margin-bottom:15px; text-transform:uppercase;">Свойства</div>`;
+                    
+            if(kbData[screenStates.descClass]) {
+                 const clsProps = kbData[screenStates.descClass];
+                 globalProperties.forEach(p => {
+                     const checked = clsProps[p] !== undefined;
+                     html += `<div style="margin-bottom:15px;">
+                         <label class="custom-checkbox-wrap">
+                             <input type="checkbox" ${checked?'checked':''} onchange="toggleDescProp('${screenStates.descClass}', '${p}')">
+                             <span class="checkbox-square" style="${checked?'background:#007bff; border-color:#007bff;':''}"></span> ${p}
+                         </label>
+                     </div>`;
+                 });
+            }
+            html += `</div></div>`;
+            document.getElementById('desc-content').innerHTML = html;
+        }
+
+        async function toggleDescProp(cls, prop) {
+            if(kbData[cls][prop] !== undefined) delete kbData[cls][prop];
+            else kbData[cls][prop] = [];
+            renderDescription();
+            await saveClass(cls);
+        }
+
+        // --- SCREEN 5: Значение для гитары ---
+        function renderValuesAssignment() {
+            const classes = Object.keys(kbData);
+            if(classes.length === 0) {
+                document.getElementById('va-content').innerHTML = '<p style="padding:20px;">Нет классов</p>';
+                return;
+            }
+            
+            if(screenStates.vaClassIdx >= classes.length) screenStates.vaClassIdx = 0;
+            const cls = classes[screenStates.vaClassIdx];
+
+            let html = `<div class="horiz-scroller" style="padding-top: 5px; padding-bottom: 5px; margin-bottom: 10px;">
+                <div class="scroll-items" id="va-scroll-items">`;
+                
+            classes.forEach((c, i) => {
+                html += `<div class="scroll-item ${i === screenStates.vaClassIdx ? 'active' : ''}" onclick="screenStates.vaClassIdx=${i}; screenStates.vaPropIdx=0; renderValuesAssignment();">${c}</div>`;
+            });
+            
+            html += `</div>
+            </div>`;
+
+            const assignedProps = Object.keys(kbData[cls]);
+            if(screenStates.vaPropIdx >= assignedProps.length) screenStates.vaPropIdx = 0;
+
+            html += `<div style="display:flex; padding: 0 20px; height: calc(100% - 120px);">
+                <!-- Left Col -->
+                <div style="flex:1; display:flex; flex-direction:column; padding-right: 20px;">
+                    <div style="font-size:15px; margin-bottom:15px; text-transform:uppercase;">СВОЙСТВА</div>
+                    <div style="text-align:center; color:#e0e0e0; cursor:pointer; font-size:20px;">▲</div>
+                    <div style="flex-grow:1; overflow-y:auto; margin: 10px 0;">`;
+                    
+            assignedProps.forEach((p, i) => {
+                html += `<div style="padding-bottom:5px; margin-bottom:15px; border-bottom: ${i===screenStates.vaPropIdx ? '2px solid #007bff' : '2px solid #000'}; color: ${i===screenStates.vaPropIdx ? '#007bff' : '#000'}; cursor:pointer; font-size:16px;" onclick="screenStates.vaPropIdx=${i}; renderValuesAssignment();">${p}</div>`;
+            });
+
+            html += `</div>
+                    <div style="text-align:center; color:#e0e0e0; cursor:pointer; font-size:20px;">▼</div>
+                </div>
+                
+                <!-- Right Col -->
+                <div style="flex:1; padding-left: 20px; border-left: 1px dotted #ccc;">
+                    <div style="font-size:15px; margin-bottom:15px; text-transform:uppercase;">ЗНАЧЕНИЯ</div>`;
+                    
+            if(assignedProps.length > 0) {
+                const prop = assignedProps[screenStates.vaPropIdx];
+                const type = PROPERTY_TYPES[prop] || 'categorical';
+                const currentVals = kbData[cls][prop];
+
+                if(type === 'numeric') {
+                    let curMin = '', curMax = '';
+                    if(currentVals.length > 0) {
+                        const nums = currentVals.map(v => parseInt(v)).filter(n => !isNaN(n));
+                        if(nums.length > 0) { curMin = Math.min(...nums); curMax = Math.max(...nums); }
+                    }
+
+                    // Читаем глобальный диапазон из possible_value (уже в globalRanges)
+                    const gRanges = globalRanges[prop] || [];
+                    const hasGlobal = gRanges.length > 0;
+                    const gMin = hasGlobal ? gRanges[0].min : null;
+                    const gMax = hasGlobal ? gRanges[0].max : null;
+
+                    // ШАГ 3: Если значения из БД «битые» (вышли за глобальный диапазон),
+                    // обрезаем их до ближайшей допустимой границы и подсвечиваем поля красным.
+                    let isOutOfBounds = false;
+                    if (hasGlobal && curMin !== '') {
+                        if (curMin < gMin) { curMin = gMin; isOutOfBounds = true; }
+                        if (curMax > gMax) { curMax = gMax; isOutOfBounds = true; }
+                    }
+
+                    const borderStyle = isOutOfBounds
+                        ? 'border-bottom:2px solid red;'
+                        : 'border-bottom:1px solid #000;';
+                    const warningText = isOutOfBounds
+                        ? `<div style="color:red; font-size:12px; margin-top:4px;">⚠ Предыдущие значения выходили за глобальный диапазон и были скорректированы. Сохраните снова.</div>`
+                        : '';
+                    const hintText = hasGlobal
+                        ? `<small style="color:gray; font-size:13px;">Глобальный диапазон: [${gMin}; ${gMax}]</small>`
+                        : `<small style="color:gray; font-size:13px;">Глобальный диапазон не задан</small>`;
+
+                    html += `<div style="display:flex; align-items:center; gap:10px; margin-top:20px; font-size:16px;">
+                        <span>От</span>
+                        <input type="number" id="va_min" value="${curMin}"
+                            step="1"
+                            ${hasGlobal ? `min="${gMin}" max="${gMax}"` : ''}
+                            onkeydown="return event.key!=='.' && event.key!==','"
+                            style="width:60px; text-align:center; border:none; ${borderStyle} outline:none; font-size:16px;">
+                        <span>До</span>
+                        <input type="number" id="va_max" value="${curMax}"
+                            step="1"
+                            ${hasGlobal ? `min="${gMin}" max="${gMax}"` : ''}
+                            onkeydown="return event.key!=='.' && event.key!==','"
+                            style="width:60px; text-align:center; border:none; ${borderStyle} outline:none; font-size:16px;">
+                    </div>
+                    <div style="margin-top:6px;">${hintText}</div>
+                    ${warningText}
+                    <button onclick="saveVaNumeric('${cls}', '${prop}')" style="margin-top:20px; background:#007bff; color:white; border:1px solid #000; padding:8px 20px; cursor:pointer; font-size:15px;">Сохранить значения</button>`;
+
+                } else {
+                    const allVals = globalValues[prop] || [];
+                    if(allVals.length === 0) html += `<p style="color:gray;">Нет значений в глобальном списке. Добавьте во вкладке "Возможные значения гитары".</p>`;
+                    
+                    html += `<div style="display:flex; flex-direction:column; gap:15px; margin-top:20px;">`;
+                    allVals.forEach(v => {
+                        const checked = currentVals.includes(v);
+                        html += `<label class="custom-radio">
+                            <input type="checkbox" ${checked?'checked':''} onchange="toggleVaCat('${cls}', '${prop}', '${v}')">
+                            <span class="radio-circle" style="border-radius:4px; ${checked?'background:#007bff; border-color:#007bff;':''}"></span> ${v}
+                        </label>`;
+                    });
+                    html += `</div>`;
+                }
+            }
+                    
+            html += `</div></div>`;
+            document.getElementById('va-content').innerHTML = html;
+
+            setTimeout(() => {
+                const active = document.querySelector('#va-scroll-items .active');
+                const parent = document.getElementById('va-scroll-items');
+                if (active && parent) {
+                    parent.scrollTo({
+                        left: active.offsetLeft - parent.offsetLeft - parent.clientWidth / 2 + active.clientWidth / 2,
+                        behavior: 'smooth'
+                    });
+                }
+            }, 50);
+        }
+
+        async function saveVaNumeric(cls, prop) {
+            const minRaw = document.getElementById('va_min').value.trim();
+            const maxRaw = document.getElementById('va_max').value.trim();
+
+            // ШАГ 1: жёсткая валидация перед отправкой
+            if (!/^-?\d+$/.test(minRaw) || !/^-?\d+$/.test(maxRaw)) {
+                alert('Ошибка: введите целые числа без точек.');
+                return;
+            }
+            const min = parseInt(minRaw);
+            const max = parseInt(maxRaw);
+
+            if (min > max) {
+                alert(`Ошибка: значение «От» (${min}) не может быть больше «До» (${max}).`);
+                return;
+            }
+
+            // Проверка против глобального диапазона
+            const gRanges = globalRanges[prop] || [];
+            if (gRanges.length > 0) {
+                const gMin = gRanges[0].min;
+                const gMax = gRanges[0].max;
+                if (min < gMin || max > gMax) {
+                    alert(`Ошибка: диапазон [${min}; ${max}] выходит за глобально допустимый [${gMin}; ${gMax}].`);
+                    return;
+                }
+            }
+
+            // ШАГ 2: записываем в kbData ТОЛЬКО после успешного ответа сервера.
+            // Не меняем kbData заранее — иначе safeReloadData() перетрёт поля старыми данными.
+            const arr = [];
+            for (let i = min; i <= max; i++) arr.push(i.toString());
+
+            // Временно прописываем значения в локальный kbData— нужно для формирования тела PUT
+            kbData[cls][prop] = arr;
+
+            // Отправляем запрос, проверяем ответ.
+            // Если сервер вернёт ошибку — saveClass покажет alert и вернёт false.
+            // safeReloadData() перезапишет локальный kbData данными из БД.
+            await saveClass(cls);
+        }
+
+        async function toggleVaCat(cls, prop, val) {
+            const arr = kbData[cls][prop];
+            const idx = arr.indexOf(val);
+            if(idx === -1) arr.push(val); else arr.splice(idx, 1);
+            await saveClass(cls);
+        }
+
+        // --- SCREEN 6: Полнота знаний ---
+        function renderCompleteness() {
+            let emptyProps = new Set();
+            let emptyClasses = new Set();
+            Object.keys(kbData).forEach(cls => {
+                const props = kbData[cls];
+                if(Object.keys(props).length === 0) emptyClasses.add(cls);
+                else {
+                    Object.keys(props).forEach(p => {
+                        if(!props[p] || props[p].length === 0) {
+                            emptyProps.add(p); emptyClasses.add(cls);
+                        }
+                    });
+                }
+            });
+
+            let html = '';
+            if(emptyClasses.size === 0) {
+                html = `<div style="color: green; font-weight:bold;">БАЗА ЗАПОЛНЕНА КОРРЕКТНО</div>`;
+            } else {
+                html = `<div style="color: red; font-weight:bold; margin-bottom: 20px;">ЕСТЬ НЕЗАПОЛНЕННЫЕ ПОЛЯ</div>`;
+                html += `<div style="display:flex; justify-content: space-around; text-align:left; font-size:16px;">
+                    <div><b style="color:#007bff; display:block; margin-bottom:10px;">СВОЙСТВА</b>` + 
+                    Array.from(emptyProps).map(p => `<div>${p}</div>`).join('') + `</div>
+                    <div><b style="color:#007bff; display:block; margin-bottom:10px;">КЛАССЫ ГИТАР</b>` + 
+                    Array.from(emptyClasses).map(c => `<div>${c}</div>`).join('') + `</div>
+                </div>`;
+            }
+            document.getElementById('comp-content').innerHTML = html;
+        }
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,16 +1,3 @@
-"""
-synthesizer.py -- Generator sinteticheskogo dataseta dlya obucheniya ML-modeli.
-
-Zapusk:
-    python synthesizer.py
-
-Algoritm:
-  1. Dinamicheski schityvaet klassy gitar i ikh razreshyonnye znacheniya iz SQLite.
-  2. Generiruet 2000 strok "chistykh" dannykh (znacheniya strogo iz BD).
-  3. Vnedryaet ~5% shuma (anomal'nye znacheniya).
-  4. Sokhranjaet rezultat v guitars_dataset.csv.
-"""
-
 import random
 from collections import defaultdict
 
@@ -26,31 +13,13 @@ from models import (
     ValueForGuitar,
 )
 
-# ---------------------------------------------------------------------------
-# Konfiguraciya
-# ---------------------------------------------------------------------------
-DATASET_SIZE = 5000
-NOISE_FRACTION = 0.05  # 5% shuma
+DATASET_SIZE = 10000
+NOISE_FRACTION = 0.05  # 5% шума
 OUTPUT_FILE = "guitars_dataset.csv"
 RANDOM_SEED = 42
 
 
 def load_knowledge(session: Session) -> dict:
-    """
-    Dinamicheski zagruzhaet iz BD strukturu:
-    {
-        "Elektrogitara": {
-            "Tip korpusa": ["elektricheskij"],
-            "Kolichestvo strun": ["6", "7", "8"],
-            ...
-        },
-        "Bas-gitara": { ... }
-    }
-
-    A takzhe sobiraet global'nyj slovar' vsekh unikal'nykh znachenij
-    po kazhdomu svojstvu (dlya generacii shuma).
-    """
-    # Zapros: GuitarClass -> PropertyForGuitar -> Property, ValueForGuitar
     stmt = (
         select(
             GuitarClass.name.label("class_name"),
@@ -68,16 +37,13 @@ def load_knowledge(session: Session) -> dict:
 
     rows = session.execute(stmt).all()
 
-    # Struktura znanij po klassam
     knowledge: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
-    # Global'nyj slovar' vsekh znachenij po svojstvam (dlya shuma)
     all_values: dict[str, set[str]] = defaultdict(set)
 
     for class_name, property_name, allowed_value in rows:
         knowledge[class_name][property_name].append(allowed_value)
         all_values[property_name].add(allowed_value)
 
-    # Preobrazuem defaultdict -> obychnyj dict
     knowledge = {k: dict(v) for k, v in knowledge.items()}
     all_values = {k: list(v) for k, v in all_values.items()}
 
@@ -87,11 +53,6 @@ def load_knowledge(session: Session) -> dict:
 def generate_clean_dataset(
     knowledge: dict, size: int, rng: random.Random
 ) -> pd.DataFrame:
-    """
-    Generiruet DataFrame iz 'chistykh' dannykh:
-    dlya kazhdoj stroki vybiraeetsya sluchajnyj klass,
-    zatem dlya kazhdogo svojstva -- sluchajnoe razreshyonnoe znachenie.
-    """
     class_names = list(knowledge.keys())
     property_names = sorted(
         {prop for props in knowledge.values() for prop in props}
@@ -122,24 +83,16 @@ def inject_noise(
     fraction: float,
     rng: random.Random,
 ) -> int:
-    """
-    Vnedryaet shum v ~fraction dolyu yacheek dataseta.
 
-    Strategii shuma:
-      1. Podstanovka znacheniya iz drugogo klassa (naprimer, bas-gitare -- 8 strun).
-      2. Podstanovka polnost'yu sluchajnogo znacheniya ("neizvestnyj_material").
-
-    Vozvrashchaet kolichestvo vnesyonnykh izmenenij.
-    """
     feature_cols = [c for c in df.columns if c != "guitar_class"]
     n_rows = len(df)
     n_cells = n_rows * len(feature_cols)
     n_noise = int(n_cells * fraction)
 
-    # Dopolnitel'nye anomal'nye znacheniya, kotorykh net v BD
+    # Дополнительные аномальные значения, которых нет в БД
     exotic_values = [
-        "12", "akusticheskij", "poluyj", "karbon", "neizvestnyj",
-        "piezo_active", "klassicheskij", "nejlon", "10", "titan",
+        "12", "акустический", "полый", "карбон", "неизвестный",
+        "piezo_active", "классический", "нейлон", "10", "титан",
     ]
 
     noise_count = 0
@@ -155,15 +108,12 @@ def inject_noise(
         guitar_class = df.at[row_idx, "guitar_class"]
         current_val = df.at[row_idx, col]
 
-        # Strategiya: 70% -- znachenie iz drugogo klassa, 30% -- ekzoticheskoe
         if rng.random() < 0.7:
-            # Sobirayem znacheniya etogo svojstva iz DRUGIKH klassov
             other_values = set()
             for cls, props in knowledge.items():
                 if cls != guitar_class and col in props:
                     other_values.update(props[col])
 
-            # Ubirayem znacheniya, kotorye i tak razresheny dlya tekushchego klassa
             allowed_for_current = set(knowledge.get(guitar_class, {}).get(col, []))
             candidates = list(other_values - allowed_for_current)
 
@@ -183,52 +133,49 @@ def inject_noise(
 
 
 def main() -> None:
-    """Tochka vkhoda: zagruzka znanij -> generaciya -> shum -> eksport."""
     print("=" * 60)
-    print("  SYNTHESIZER.PY -- Generaciya sinteticheskogo dataseta")
+    print("  SYNTHESIZER.PY -- Генерация синтетического датасета")
     print("=" * 60)
 
     rng = random.Random(RANDOM_SEED)
 
-    # Inicializaciya BD (tablicy dolzhny sushchestvovat')
     init_db()
 
     session = SessionLocal()
     try:
-        # 1. Dinamicheskoe chtenie znanij iz BD
         knowledge, all_values = load_knowledge(session)
 
         class_names = list(knowledge.keys())
         all_props = sorted({p for props in knowledge.values() for p in props})
 
-        print(f"\n[OK] Zagruzheno klassov: {len(class_names)}")
+        print(f"\n[OK] Загружено классов: {len(class_names)}")
         for cls in class_names:
             props = knowledge[cls]
             total_vals = sum(len(v) for v in props.values())
-            print(f"  - {cls}: {len(props)} svojstv, {total_vals} znachenij")
+            print(f"  - {cls}: {len(props)} свойств, {total_vals} значений")
 
-        print(f"\n[OK] Vsego unikal'nykh svojstv (kolonok): {len(all_props)}")
-        print(f"  Kolonki: {all_props}")
+        print(f"\n[OK] Всего уникальных свойств (колонок): {len(all_props)}")
+        print(f"  Колонки: {all_props}")
 
-        # 2. Generaciya chistogo dataseta
-        print(f"\n[...] Generaciya {DATASET_SIZE} strok chistykh dannykh...")
+        # 2. Генерация чистого датасета
+        print(f"\n[...] Генерация {DATASET_SIZE} строк чистых данных...")
         df = generate_clean_dataset(knowledge, DATASET_SIZE, rng)
-        print(f"[OK] Chistyj dataset sgenerirovan: {df.shape}")
+        print(f"[OK] Чистый датасет сгенерирован: {df.shape}")
 
-        # 3. Vnedreniye shuma
-        print(f"\n[...] Vnedreniye ~{NOISE_FRACTION*100:.0f}% shuma...")
+        # 3. Внедрение шума
+        print(f"\n[...] Внедрение ~{NOISE_FRACTION*100:.0f}% шума...")
         noise_count = inject_noise(df, all_values, knowledge, NOISE_FRACTION, rng)
         total_cells = DATASET_SIZE * len(all_props)
         actual_pct = noise_count / total_cells * 100
-        print(f"[OK] Vneseno anomalij: {noise_count} iz {total_cells} yacheek ({actual_pct:.1f}%)")
+        print(f"[OK] Внесено аномалий: {noise_count} из {total_cells} ячеек ({actual_pct:.1f}%)")
 
-        # 4. Eksport v CSV
+        # 4. Экспорт в CSV
         df.to_csv(OUTPUT_FILE, index=False, encoding="utf-8-sig")
-        print(f"\n[OK] Dataset sokhranyon: {OUTPUT_FILE}")
+        print(f"\n[OK] Датасет сохранен: {OUTPUT_FILE}")
 
-        # 5. Statistika
+        # 5. Статистика
         print("\n" + "=" * 60)
-        print("  RASPREDELENIYE KLASSOV")
+        print("  РАСПРЕДЕЛЕНИЕ КЛАССОВ")
         print("=" * 60)
         class_dist = df["guitar_class"].value_counts()
         for cls_name, count in class_dist.items():
@@ -236,19 +183,19 @@ def main() -> None:
             print(f"  {cls_name}: {count} ({pct:.1f}%)")
 
         print("\n" + "=" * 60)
-        print("  PERVYE 5 STROK DATASETA")
+        print("  ПЕРВЫЕ 5 СТРОК ДАТАСЕТА")
         print("=" * 60)
-        # Vyvodim tablitsu bez obrezaniya kolonok
+        # Выводим таблицу без обрезания колонок
         pd.set_option("display.max_columns", None)
         pd.set_option("display.width", 200)
         print(df.head().to_string(index=False))
 
         print("\n" + "=" * 60)
-        print(f"  GOTOVO! Fajl: {OUTPUT_FILE} | Strok: {len(df)}")
+        print(f"  ГОТОВО! Файл: {OUTPUT_FILE} | Строк: {len(df)}")
         print("=" * 60)
 
     except Exception as e:
-        print(f"[FAIL] Oshibka: {e}")
+        print(f"[FAIL] Ошибка: {e}")
         raise
     finally:
         session.close()

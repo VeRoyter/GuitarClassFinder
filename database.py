@@ -5,7 +5,7 @@ database.py — Настройка подключения к локальной 
   - engine: движок SQLAlchemy для файла guitar_kb.db
   - SessionLocal: фабрика сессий (autocommit=False, autoflush=False)
   - Base: декларативная база для ORM-моделей
-  - init_db(): функция создания всех таблиц в БД
+  - init_db(): функция создания всех таблиц в БД 
 """
 
 from sqlalchemy import create_engine

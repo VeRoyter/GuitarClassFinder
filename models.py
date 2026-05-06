@@ -41,6 +41,9 @@ class Property(Base):
 
     property_id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(100), nullable=False, unique=True)
+    # ФИКС БАГ 2: Тип свойства хранится в БД, а не только в JS-клиенте
+    # Допустимые значения: 'categorical' | 'numeric'
+    property_type = Column(String(20), nullable=False, default="categorical")
 
     # Глобальный справочник допустимых значений
     possible_values = relationship(
@@ -57,7 +60,7 @@ class Property(Base):
     )
 
     def __repr__(self) -> str:
-        return f"<Property(property_id={self.property_id}, name='{self.name}')>"
+        return f"<Property(property_id={self.property_id}, name='{self.name}', type='{self.property_type}')>"
 
 
 class PossibleValue(Base):

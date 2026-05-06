@@ -1,13 +1,13 @@
 """
-train_ml.py -- Skript dlya obucheniya modeli Random Forest.
+train_ml.py -- Скрипт для обучения модели Random Forest.
 
-Algoritm:
-  1. Zagruzhaet dataset guitars_dataset.csv
-  2. Otdelyayet celevuyu peremennuyu ot priznakov.
-  3. Kodiruyet kategorial'nye priznaki cherez OneHotEncoder.
-  4. Obuchayet RandomForestClassifier s bazovymi parametrami (dlya borby s shumom).
-  5. Otsenivayet Accuracy na testovoj vyborke.
-  6. Sokhranyaet ENCODER i OBUCHENNUYU MODEL' v papku models/.
+Алгоритм:
+  1. Загружает датасет guitars_dataset.csv
+  2. Отделяет целевую переменную от признаков.
+  3. Кодирует категориальные признаки через OneHotEncoder.
+  4. Обучает RandomForestClassifier с базовыми параметрами (для борьбы с шумом).
+  5. Оценивает Accuracy на тестовой выборке.
+  6. Сохраняет ENCODER и ОБУЧЕННУЮ МОДЕЛЬ в папку models/.
 """
 
 import os
@@ -20,18 +20,18 @@ import joblib
 
 def main():
     print("=" * 60)
-    print("  ML MODEL TRAINING -- OBUCHENIE RANDOM FOREST")
+    print("  ML MODEL TRAINING -- ОБУЧЕНИЕ RANDOM FOREST")
     print("=" * 60)
 
     dataset_path = "guitars_dataset.csv"
     if not os.path.exists(dataset_path):
-        raise FileNotFoundError(f"Fajl {dataset_path} ne najden. Snachala zapustite synthesizer.py")
+        raise FileNotFoundError(f"Файл {dataset_path} не найден. Сначала запустите synthesizer.py")
 
-    # 1. Zagruzka dannykh
+    # 1. Загрузка данных
     df = pd.read_csv(dataset_path)
-    print(f"[OK] Dannye zagruzheny. Razmer dataseta: {df.shape}")
+    print(f"[OK] Данные загружены. Размер датасета: {df.shape}")
 
-    # 2. Razdeleniye na fishi i target
+    # 2. Разделение на фичи и таргет
     X = df.drop(columns=["guitar_class"])
     y = df["guitar_class"]
 
@@ -39,17 +39,17 @@ def main():
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
     # 4. One-Hot Encoding
-    # handle_unknown='ignore' neobkhodimo, chtoby ne poluchit' oshibku pri poyavlenii 
-    # novykh 'neizvestnykh' znachenij vo vremya prognozirovaniya (inference).
+    # handle_unknown='ignore' необходимо, чтобы не получить ошибку при появлении 
+    # новых 'неизвестных' значений во время прогнозирования (inference).
     encoder = OneHotEncoder(handle_unknown='ignore', sparse_output=False)
     
-    # Obuchaem engcoder tol'ko na trenirovochnoj vyborke i srazu primenyaem
+    # Обучаем энкодер только на тренировочной выборке и сразу применяем
     X_train_encoded = encoder.fit_transform(X_train)
     X_test_encoded = encoder.transform(X_test)
-    print(f"[OK] Kategorialnye priznaki zakodirovany (OHE). Priznakov posle kodirovaniya: {X_train_encoded.shape[1]}")
+    print(f"[OK] Категориальные признаки закодированы (OHE). Признаков после кодирования: {X_train_encoded.shape[1]}")
 
-    # 5. Obuchenie Random Forest
-    # Nastrayvваем parametry chtoby ne pereobuchitsja na 5% shuma
+    # 5. Обучение Random Forest
+    # Настраиваем параметры чтобы не переобучиться на 5% шума
     rf_model = RandomForestClassifier(
         n_estimators=100,
         max_depth=10, 
@@ -58,25 +58,25 @@ def main():
     )
 
     rf_model.fit(X_train_encoded, y_train)
-    print("[OK] Model RandomForestClassifier obuchena.")
+    print("[OK] Модель RandomForestClassifier обучена.")
 
-    # 6. Otsenka tochnosti
+    # 6. Оценка точности
     y_pred = rf_model.predict(X_test_encoded)
     accuracy = accuracy_score(y_test, y_pred)
-    print(f"[OK] Tochnost (Accuracy) na testovoj vyborke: {accuracy:.4f}")
+    print(f"[OK] Точность (Accuracy) на тестовой выборке: {accuracy:.4f}")
 
-    # 7. Sokhraneniye modeli, encodera i imen priznakov
+    # 7. Сохранение модели, энкодера и имен признаков
     models_dir = "models"
     os.makedirs(models_dir, exist_ok=True)
     
     joblib.dump(encoder, os.path.join(models_dir, "encoder.pkl"))
     joblib.dump(rf_model, os.path.join(models_dir, "rf_model.pkl"))
     
-    # Sokhranyaem takzhe imena iskhodnykh priznakov dlya pravilnogo formirovaniya df pri predict
+    # Сохраняем также имена исходных признаков для правильного формирования df при predict
     feature_names = list(X.columns)
     joblib.dump(feature_names, os.path.join(models_dir, "feature_names.pkl"))
 
-    print(f"[OK] Artefakty (model, encoder, feature names) sokhraneny v prapku '{models_dir}/'.")
+    print(f"[OK] Артефакты (model, encoder, feature names) сохранены в папку '{models_dir}/'.")
     print("=" * 60)
 
 if __name__ == "__main__":

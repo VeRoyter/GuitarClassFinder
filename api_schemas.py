@@ -15,6 +15,7 @@ class ClassificationRequest(BaseModel):
     Все поля Optional, так как мы поддерживаем классификацию по неполным данным.
     Используем alias для связывания английских имен переменных с русскими ключами.
     """
+    model_config = {"extra": "allow"}
     body_type: Optional[str] = Field(None, alias="Тип корпуса", description="Например: электрический, акустический")
     body_construction: Optional[str] = Field(None, alias="Конструкция корпуса", description="Например: цельный, полый")
     string_count: Optional[str] = Field(None, alias="Количество струн", description="Например: 4, 6, 7, 8")
@@ -48,6 +49,8 @@ class ClassificationResponse(BaseModel):
 
 class GuitarClassBase(BaseModel):
     """Базовая модель с характеристиками гитары для CRUD-операций (Режим Эксперта)."""
+    model_config = {"extra": "allow"}
+    
     body_type: List[str] = Field(default_factory=list, alias="Тип корпуса", description="Например: электрический, акустический")
     body_construction: List[str] = Field(default_factory=list, alias="Конструкция корпуса", description="Например: цельный, полый")
     string_count: List[str] = Field(default_factory=list, alias="Количество струн", description="Например: 4, 6, 7, 8")
@@ -65,3 +68,11 @@ class GuitarClassCreate(GuitarClassBase):
 class GuitarClassUpdate(GuitarClassBase):
     """Схема для обновления существующего класса гитар."""
     pass
+
+
+class PossibleValueAdd(BaseModel):
+    """
+    Схема для добавления одного допустимого значения к свойству.
+    Используется в эндпоинте POST /api/properties/{prop_name}/values.
+    """
+    value: str = Field(..., min_length=1, description="Значение для добавления в справочник (строка или целое число в виде строки)")

@@ -6,7 +6,7 @@ schemas.py — Pydantic-схемы для строгой валидации да
   - *Read    — для валидации/сериализации данных при чтении из БД
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field 
 
 
 # ---------------------------------------------------------------------------
